@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Multi-Step ACID Transaction Demo (Aid Shipment Dispatch)</h1>
+
+<div class="card">
+    <p><strong>Atomic Workflow (BEGIN / COMMIT / ROLLBACK):</strong></p>
+    <ol>
+        <li>Check &amp; lock central warehouse stock (<code>supply_items</code>).</li>
+        <li>Deduct requested quantity from central stock (fails &amp; rolls back if insufficient).</li>
+        <li>Insert shipment record into <code>aid_shipments</code> as <code>IN_TRANSIT</code>.</li>
+        <li>Upsert target shelter inventory in <code>shelter_inventories</code>.</li>
+        <li>Update shipment status to <code>DELIVERED</code> and <code>COMMIT</code>.</li>
+    </ol>
+
+    <form action="{{ url_for('transaction_demo') }}" method="POST">
+        <label>Target Shelter:</label>
+        <select name="shelter_id" required>
+            {% for s in shelters %}
+                <option value="{{ s.shelter_id }}">{{ s.shelter_name }} (ID: {{ s.shelter_id }})</option>
+            {% endfor %}
+        </select>
+
+        <label>Supply Item:</label>
+        <select name="item_id" required>
+            {% for i in items %}
+                <option value="{{ i.item_id }}">{{ i.item_name }} (Central Stock: {{ i.central_stock_qty }} {{ i.unit }})</option>
+            {% endfor %}
+        </select>
+
+        <label>Quantity:</label>
+        <input type="number" name="quantity" value="50" min="1" required>
+        <button type="submit">Dispatch Shipment (Execute ACID Transaction)</button>
+    </form>
+    <p><em>Tip: Enter a quantity larger than Central Stock (e.g., 999999) to test automatic ROLLBACK.</em></p>
+</div>
+
+<div class="card">
+    <h2>Current Central Warehouse Stock</h2>
+    <table>
+        <tr>
+            <th>Item ID</th>
+            <th>Item Name</th>
+            <th>Central Stock Qty</th>
+            <th>Unit</th>
+        </tr>
+        {% for i in items %}
+        <tr>
+            <td>{{ i.item_id }}</td>
+            <td>{{ i.item_name }}</td>
+            <td>{{ i.central_stock_qty }}</td>
+            <td>{{ i.unit }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div class="card">
+    <h2>Recent Aid Shipments (Latest 15)</h2>
+    <table>
+        <tr>
+            <th>Shipment ID</th>
+            <th>Shelter</th>
+            <th>Item</th>
+            <th>Quantity</th>
+            <th>Status</th>
+            <th>Dispatched By</th>
+            <th>Shipped At</th>
+        </tr>
+        {% for sh in recent_shipments %}
+        <tr>
+            <td>{{ sh.shipment_id }}</td>
+            <td>{{ sh.shelter_name }}</td>
+            <td>{{ sh.item_name }}</td>
+            <td>{{ sh.quantity }}</td>
+            <td>{{ sh.shipment_status }}</td>
+            <td>{{ sh.dispatched_by }}</td>
+            <td>{{ sh.shipped_at }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

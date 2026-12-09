@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>CRUD Management (Active Role: {{ role_info.label }})</h1>
+
+<div class="card">
+    <h2>Create New Shelter (Crisis Coordinator Only)</h2>
+    <form action="{{ url_for('create_shelter') }}" method="POST">
+        <select name="zone_id" required>
+            {% for z in zones %}
+                <option value="{{ z.zone_id }}">{{ z.zone_name }} ({{ z.city }})</option>
+            {% endfor %}
+        </select>
+        <input type="text" name="shelter_name" placeholder="Shelter Name" required>
+        <input type="text" name="location_address" placeholder="Address" required>
+        <input type="number" name="capacity" placeholder="Capacity" min="1" required>
+        <input type="number" name="current_occupancy" placeholder="Current Occupancy" min="0" required>
+        <button type="submit">Add Shelter</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Emergency Shelters (Latest 25)</h2>
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Zone</th>
+            <th>Shelter Name</th>
+            <th>Capacity</th>
+            <th>Occupancy</th>
+            <th>Status</th>
+            <th>Update (Coordinator / Logistics)</th>
+            <th>Delete (Coordinator)</th>
+        </tr>
+        {% for s in shelters %}
+        <tr>
+            <td>{{ s.shelter_id }}</td>
+            <td>{{ s.zone_name }}</td>
+            <td>{{ s.shelter_name }}</td>
+            <td>{{ s.capacity }}</td>
+            <td>{{ s.current_occupancy }}</td>
+            <td>{{ s.status }}</td>
+            <td>
+                <form action="{{ url_for('update_shelter', shelter_id=s.shelter_id) }}" method="POST" style="display:inline;">
+                    <input type="number" name="current_occupancy" value="{{ s.current_occupancy }}" min="0" max="{{ s.capacity }}" style="width:70px;" required>
+                    <select name="status">
+                        <option value="ACTIVE" {% if s.status == 'ACTIVE' %}selected{% endif %}>ACTIVE</option>
+                        <option value="FULL" {% if s.status == 'FULL' %}selected{% endif %}>FULL</option>
+                        <option value="CLOSED" {% if s.status == 'CLOSED' %}selected{% endif %}>CLOSED</option>
+                    </select>
+                    <button type="submit">Update</button>
+                </form>
+            </td>
+            <td>
+                <form action="{{ url_for('delete_shelter', shelter_id=s.shelter_id) }}" method="POST" style="display:inline;">
+                    <button type="submit">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div class="card">
+    <h2>Submit Incident Report (Coordinator / Field Team Leader)</h2>
+    <form action="{{ url_for('create_incident') }}" method="POST">
+        <select name="zone_id" required>
+            {% for z in zones %}
+                <option value="{{ z.zone_id }}">{{ z.zone_name }}</option>
+            {% endfor %}
+        </select>
+        <select name="shelter_id">
+            <option value="">-- Zone-Wide Incident --</option>
+            {% for s in shelters %}
+                <option value="{{ s.shelter_id }}">{{ s.shelter_name }}</option>
+            {% endfor %}
+        </select>
+        <select name="severity" required>
+            <option value="LOW">LOW</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="HIGH">HIGH</option>
+            <option value="CRITICAL">CRITICAL</option>
+        </select>
+        <input type="text" name="description" placeholder="Incident description" size="40" required>
+        <button type="submit">Submit Report</button>
+    </form>
+
+    <h3>Recent Incident Reports (Latest 25)</h3>
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Zone</th>
+            <th>Shelter</th>
+            <th>Severity</th>
+            <th>Description</th>
+            <th>Resolved</th>
+            <th>Action</th>
+        </tr>
+        {% for ir in incidents %}
+        <tr>
+            <td>{{ ir.report_id }}</td>
+            <td>{{ ir.zone_name }}</td>
+            <td>{{ ir.shelter_name or 'Zone-Wide' }}</td>
+            <td>{{ ir.severity }}</td>
+            <td>{{ ir.description }}</td>
+            <td>{{ 'Yes' if ir.is_resolved else 'No' }}</td>
+            <td>
+                {% if not ir.is_resolved %}
+                <form action="{{ url_for('resolve_incident', report_id=ir.report_id) }}" method="POST" style="display:inline;">
+                    <button type="submit">Mark Resolved</button>
+                </form>
+                {% else %}
+                    Completed
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

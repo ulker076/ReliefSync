@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Analytics &amp; Non-Trivial SQL Queries</h1>
+
+<div class="card">
+    <h2>1. Window Function (RANK() OVER PARTITION BY): Top 3 Most Crowded Shelters per Zone</h2>
+    <table>
+        <tr>
+            <th>Disaster Zone</th>
+            <th>Shelter Name</th>
+            <th>Occupancy</th>
+            <th>Capacity</th>
+            <th>Occupancy Rate (%)</th>
+            <th>Zone Rank</th>
+        </tr>
+        {% for r in q1_window %}
+        <tr>
+            <td>{{ r.zone_name }}</td>
+            <td>{{ r.shelter_name }}</td>
+            <td>{{ r.current_occupancy }}</td>
+            <td>{{ r.capacity }}</td>
+            <td>{{ r.occupancy_rate }}%</td>
+            <td>{{ r.zone_rank }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div class="card">
+    <h2>2. Common Table Expression (CTE / WITH): Regional Supply Sufficiency</h2>
+    <table>
+        <tr>
+            <th>Disaster Zone</th>
+            <th>Type</th>
+            <th>Shelters</th>
+            <th>Total Evacuees</th>
+            <th>Total Capacity</th>
+            <th>Total Supply Units</th>
+            <th>Units per Evacuee</th>
+        </tr>
+        {% for r in q2_cte %}
+        <tr>
+            <td>{{ r.zone_name }}</td>
+            <td>{{ r.disaster_type }}</td>
+            <td>{{ r.shelter_count }}</td>
+            <td>{{ r.total_evacuees }}</td>
+            <td>{{ r.total_capacity }}</td>
+            <td>{{ r.total_supply_units }}</td>
+            <td>{{ r.units_per_evacuee }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div class="card">
+    <h2>3. Subquery (NOT EXISTS): Disaster Zones Without Active Relief Teams</h2>
+    <table>
+        <tr>
+            <th>Zone ID</th>
+            <th>Zone Name</th>
+            <th>City</th>
+            <th>Disaster Type</th>
+            <th>Severity Level</th>
+        </tr>
+        {% for r in q3_subquery %}
+        <tr>
+            <td>{{ r.zone_id }}</td>
+            <td>{{ r.zone_name }}</td>
+            <td>{{ r.city }}</td>
+            <td>{{ r.disaster_type }}</td>
+            <td>{{ r.severity_level }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div class="card">
+    <h2>4. Filtered Aggregation (GROUP BY ... HAVING): High-Incident Disaster Zones (&gt; 40 Reports)</h2>
+    <table>
+        <tr>
+            <th>Zone Name</th>
+            <th>City</th>
+            <th>Total Incidents</th>
+            <th>Critical Incidents</th>
+            <th>Unresolved Incidents</th>
+        </tr>
+        {% for r in q4_having %}
+        <tr>
+            <td>{{ r.zone_name }}</td>
+            <td>{{ r.city }}</td>
+            <td>{{ r.total_incidents }}</td>
+            <td>{{ r.critical_count }}</td>
+            <td>{{ r.unresolved_count }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

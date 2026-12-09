@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ReliefSync - Disaster Logistics & Shelter Management</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; background: #fafafa; color: #222; }
+        nav { background: #eee; padding: 12px; border: 1px solid #ccc; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
+        nav a { margin-right: 16px; text-decoration: none; font-weight: bold; color: #004499; }
+        table { border-collapse: collapse; width: 100%; margin: 12px 0 24px 0; background: #fff; }
+        th, td { border: 1px solid #bbb; padding: 8px; text-align: left; font-size: 14px; }
+        th { background: #e6e6e6; }
+        .msg-success { background: #d4edda; border: 1px solid #28a745; padding: 10px; margin-bottom: 14px; }
+        .msg-error { background: #f8d7da; border: 1px solid #dc3545; padding: 10px; margin-bottom: 14px; }
+        .card { background: #fff; border: 1px solid #ccc; padding: 16px; margin-bottom: 20px; }
+        input, select, button { padding: 6px; margin: 4px 2px; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div>
+            <a href="{{ url_for('index') }}">Home & Role Switcher</a>
+            <a href="{{ url_for('crud') }}">CRUD Management</a>
+            <a href="{{ url_for('transaction_demo') }}">ACID Transaction Demo</a>
+            <a href="{{ url_for('analytics') }}">Analytics</a>
+        </div>
+        <form action="{{ url_for('switch_role') }}" method="POST" style="margin:0;">
+            <label><strong>Active Role:</strong></label>
+            <select name="role" onchange="this.form.submit()">
+                {% for key, info in roles.items() %}
+                    <option value="{{ key }}" {% if key == role %}selected{% endif %}>{{ info.label }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="msg-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</body>
+</html>

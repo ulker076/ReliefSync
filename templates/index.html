@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>ReliefSync: Disaster Logistics & Shelter Management</h1>
+
+<div class="card">
+    <h2>Current User Session (RBAC)</h2>
+    <p><strong>Active Role:</strong> {{ role_info.label }}</p>
+    <p><strong>Logged-in User:</strong> {{ role_info.name }} (User ID: {{ role_info.user_id }})</p>
+    <form action="{{ url_for('switch_role') }}" method="POST">
+        <label>Switch Role:</label>
+        <select name="role">
+            {% for key, info in roles.items() %}
+                <option value="{{ key }}" {% if key == role %}selected{% endif %}>{{ info.label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit">Switch Role</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Role Permissions Matrix</h2>
+    <table>
+        <tr>
+            <th>Role</th>
+            <th>Shelters CRUD</th>
+            <th>Aid Shipment (ACID Transaction)</th>
+            <th>Incident Reports</th>
+        </tr>
+        <tr>
+            <td>Crisis Coordinator (Admin)</td>
+            <td>Create, Read, Update, Delete</td>
+            <td>Allowed</td>
+            <td>Create, Read, Resolve</td>
+        </tr>
+        <tr>
+            <td>Logistics Officer</td>
+            <td>Read, Update Occupancy</td>
+            <td>Allowed</td>
+            <td>Read Only</td>
+        </tr>
+        <tr>
+            <td>Field Team Leader</td>
+            <td>Read Only</td>
+            <td>Denied (RBAC Blocked)</td>
+            <td>Create, Read, Resolve</td>
+        </tr>
+    </table>
+</div>
+
+<div class="card">
+    <h2>System Overview</h2>
+    <table>
+        <tr>
+            <th>Disaster Zones</th>
+            <th>Emergency Shelters</th>
+            <th>Supply Items</th>
+            <th>Aid Shipments</th>
+            <th>Unresolved Incidents</th>
+        </tr>
+        <tr>
+            <td>{{ stats.total_zones }}</td>
+            <td>{{ stats.total_shelters }}</td>
+            <td>{{ stats.total_items }}</td>
+            <td>{{ stats.total_shipments }}</td>
+            <td>{{ stats.open_incidents }}</td>
+        </tr>
+    </table>
+</div>
+{% endblock %}
