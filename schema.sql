@@ -96,3 +96,22 @@ CREATE TABLE incident_reports (
     reported_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     is_resolved BOOLEAN NOT NULL DEFAULT FALSE
 );
+-- 9. Incident Reports
+CREATE TABLE incident_reports (
+    report_id SERIAL PRIMARY KEY,
+    zone_id INT NOT NULL REFERENCES disaster_zones(zone_id) ON DELETE CASCADE,
+    shelter_id INT REFERENCES shelters(shelter_id) ON DELETE SET NULL,
+    reported_by INT REFERENCES users(user_id) ON DELETE SET NULL,
+    severity VARCHAR(20) NOT NULL CHECK (severity IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
+    description TEXT NOT NULL,
+    reported_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    is_resolved BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+-- ==========================================
+-- Performance Indexes
+-- ==========================================
+CREATE INDEX idx_incident_reports_zone_id ON incident_reports(zone_id, severity, is_resolved);
+CREATE INDEX idx_team_deployments_zone_status ON team_deployments(zone_id, status);
+CREATE INDEX idx_shelters_zone_id ON shelters(zone_id);
+CREATE INDEX idx_aid_shipments_shelter_item ON aid_shipments(shelter_id, item_id);
