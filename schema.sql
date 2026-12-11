@@ -96,17 +96,6 @@ CREATE TABLE incident_reports (
     reported_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     is_resolved BOOLEAN NOT NULL DEFAULT FALSE
 );
--- 9. Incident Reports
-CREATE TABLE incident_reports (
-    report_id SERIAL PRIMARY KEY,
-    zone_id INT NOT NULL REFERENCES disaster_zones(zone_id) ON DELETE CASCADE,
-    shelter_id INT REFERENCES shelters(shelter_id) ON DELETE SET NULL,
-    reported_by INT REFERENCES users(user_id) ON DELETE SET NULL,
-    severity VARCHAR(20) NOT NULL CHECK (severity IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
-    description TEXT NOT NULL,
-    reported_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    is_resolved BOOLEAN NOT NULL DEFAULT FALSE
-);
 
 -- ==========================================
 -- Performance Indexes
@@ -115,3 +104,77 @@ CREATE INDEX idx_incident_reports_zone_id ON incident_reports(zone_id, severity,
 CREATE INDEX idx_team_deployments_zone_status ON team_deployments(zone_id, status);
 CREATE INDEX idx_shelters_zone_id ON shelters(zone_id);
 CREATE INDEX idx_aid_shipments_shelter_item ON aid_shipments(shelter_id, item_id);
+
+-- ==========================================
+-- Trigger Function & Trigger: Auto-Sync Shelter Status
+-- ==========================================
+CREATE OR REPLACE FUNCTION fn_sync_shelter_status()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.status != 'CLOSED' THEN
+        IF NEW.current_occupancy = NEW.capacity THEN
+            NEW.status := 'FULL';
+        ELSE
+            NEW.status := 'ACTIVE';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_sync_shelter_status
+BEFORE INSERT OR UPDATE OF current_occupancy ON shelters
+FOR EACH ROW
+EXECUTE FUNCTION fn_sync_shelter_status();
+
+-- ==========================================
+-- Stored Procedure: Atomic Aid Shipment Dispatch
+-- ==========================================
+CREATE OR REPLACE PROCEDURE dispatch_aid_shipment(
+    p_shelter_id INT,
+    p_item_id INT,
+    p_dispatched_by INT,
+    p_quantity INT
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_available_qty INT;
+BEGIN
+    -- Validate positive shipment quantity
+    IF p_quantity <= 0 THEN
+        RAISE EXCEPTION 'Shipment quantity must be greater than zero.';
+    END IF;
+
+    -- 1. Lock and verify central warehouse stock
+    SELECT central_stock_qty INTO v_available_qty
+    FROM supply_items
+    WHERE item_id = p_item_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Supply item % not found.', p_item_id;
+    END IF;
+
+    IF v_available_qty < p_quantity THEN
+        RAISE EXCEPTION 'Insufficient central stock: requested %, available %.', p_quantity, v_available_qty;
+    END IF;
+
+    -- 2. Deduct dispatched quantity from central warehouse
+    UPDATE supply_items
+    SET central_stock_qty = central_stock_qty - p_quantity
+    WHERE item_id = p_item_id;
+
+    -- 3. Insert shipment record as DELIVERED
+    INSERT INTO aid_shipments (shelter_id, item_id, dispatched_by, quantity, shipment_status, delivered_at)
+    VALUES (p_shelter_id, p_item_id, p_dispatched_by, p_quantity, 'DELIVERED', NOW());
+
+    -- 4. Upsert target shelter inventory (M:N junction table)
+    INSERT INTO shelter_inventories (shelter_id, item_id, quantity, last_updated)
+    VALUES (p_shelter_id, p_item_id, p_quantity, NOW())
+    ON CONFLICT (shelter_id, item_id)
+    DO UPDATE SET
+        quantity = shelter_inventories.quantity + EXCLUDED.quantity,
+        last_updated = NOW();
+END;
+$$;
